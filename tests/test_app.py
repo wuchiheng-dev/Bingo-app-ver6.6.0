@@ -116,7 +116,9 @@ def test_analyze_browser_payload():
     assert data["ok"] is True
     assert data["sample_size"] == 20
     assert len(data["draws"]) == 20
-    assert len(data["display_draws"]) == 10
+    assert len(data["display_draws"]) == 20
+    assert data["display_sample_size"] == 20
+    assert all("super_number" in d for d in data["display_draws"])
     assert data["draws"][0]["term"] == str(latest_term)
     assert len(data["prediction"]) == 20
     assert data["statistical_ready"] is True
@@ -236,6 +238,12 @@ def test_homepage_has_five_blocks():
     html = bingo.app.test_client().get("/").get_data(as_text=True)
     for marker in ["①", "②", "③", "④", "⑤ 靈感圖形塊", "ver6.6.0"]:
         assert marker in html
+    # Per-draw boards merged into Block 1 (latest 20, super-number gold
+    # ring); Block 5 must not repeat a second per-draw board section.
+    assert "① 近 20 期逐期圖形" in html
+    assert "超級獎號（金框）" in html
+    assert "boards20" not in html
+    assert html.count('id="boards"') == 1
 
 
 def test_inspiration_block_counts_hot_cold():

@@ -10,7 +10,7 @@ import requests
 
 VERSION = "6.6.0"
 REQUIRED_DRAWS = 20   # Block 2 / Block 3 use the latest 20 draws.
-DISPLAY_DRAWS = 10    # Block 1 shows full 01-80 boards for the latest 10.
+DISPLAY_DRAWS = 20    # Block 1 shows per-draw 01-80 boards for the latest 20.
 
 app = Flask(__name__)
 # 瀏覽器送回的台彩歷史資料（最多 4 天）上限，避免異常大的請求。
@@ -803,7 +803,8 @@ def build_response_from_draws(draws):
         "source_url": OFFICIAL_PAGE,
         "api_latest": LATEST_API,
         "updated_at": datetime.now(TAIPEI).strftime("%Y-%m-%d %H:%M:%S"),
-        # Block 1: full 01-80 boards for the latest 10 draws.
+        # Block 1: per-draw 01-80 boards for the latest 20 draws (merged
+        # with the former Block 5 per-draw boards; shown only once).
         "display_draws": draws[:DISPLAY_DRAWS],
         # All 20 draws used by Block 2 / Block 3.
         "draws": draws,

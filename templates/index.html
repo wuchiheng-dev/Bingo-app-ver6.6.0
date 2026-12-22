@@ -84,10 +84,11 @@ table.totals th:first-child,table.totals td:first-child{text-align:left}
 </header>
 
 <section class="panel">
-<h2>① 近 10 期開獎圖形（每期完整呈現 01–80）</h2>
+<h2>① 近 20 期逐期圖形（每期完整呈現 01–80）</h2>
 <div class="legend">
 <span><i class="dot" style="background:#f52216"></i>該期開出號碼</span>
 <span><i class="dot" style="background:#f0f1f3"></i>未開出號碼</span>
+<span><i class="dot" style="background:#f52216;box-shadow:inset 0 0 0 2px #fbbf24,0 0 0 1px #b45309"></i>超級獎號（金框）</span>
 </div>
 <div id="boards" class="boards"><div class="empty">資料載入中…</div></div>
 </section>
@@ -125,8 +126,6 @@ table.totals th:first-child,table.totals td:first-child{text-align:left}
 </div>
 <div id="gamePanel"></div>
 <div id="totalsPanel"></div>
-<h3 style="margin:18px 0 10px;font-size:16px">近 20 期逐期圖形（紅＝開出、灰＝未開、超級獎號金框）</h3>
-<div id="boards20" class="boards"><div class="empty">資料載入中…</div></div>
 <div class="pred-note">提醒：熱度圖描述的是過去 20 期；141,684 期回測顯示最熱 4 號全中率 0.318% ≈ 隨機理論 0.306%，靈感與熱冷排名都不提高下一期機率，遊戲為娛樂與驗證用途。</div>
 </section>
 </div>
@@ -147,7 +146,7 @@ let lastOfficialPayloads = null; // {latest, history} for Block 5 settlement
 let currentInspiration = null;
 let currentDraws20 = [];
 
-function makeGrid(openSet, predSet = new Set()) {
+function makeGrid(openSet, predSet = new Set(), superNumber = null) {
   let output = "";
   for (let n = 1; n <= 80; n++) {
     const isHit = openSet.has(n);
@@ -155,7 +154,9 @@ function makeGrid(openSet, predSet = new Set()) {
     let cls = "ball";
     if (isHit) cls += " hit";
     if (isPred) cls += " pred";
-    output += `<div class="${cls}" title="${pad(n)}">${pad(n)}</div>`;
+    if (n === superNumber) cls += " super";
+    const title = pad(n) + (n === superNumber ? "（超級獎號）" : "");
+    output += `<div class="${cls}" title="${title}">${pad(n)}</div>`;
   }
   return output;
 }
@@ -173,7 +174,7 @@ function showError(message) {
 function render(data) {
   const draws = Array.isArray(data.display_draws) && data.display_draws.length
     ? data.display_draws
-    : (Array.isArray(data.draws) ? data.draws.slice(0, 10) : []);
+    : (Array.isArray(data.draws) ? data.draws.slice(0, 20) : []);
   const predictions = Array.isArray(data.prediction) ? data.prediction : [];
   const boards = document.getElementById("boards");
 
@@ -185,7 +186,7 @@ function render(data) {
           <span>第 ${draw.term} 期</span>
           <span class="draw-date">${draw.date || ""} ${draw.time || ""}</span>
         </div>
-        <div class="grid">${makeGrid(openSet)}</div>
+        <div class="grid">${makeGrid(openSet, new Set(), draw.super_number)}</div>
       </article>`;
     }).join("");
   } else {
@@ -276,7 +277,7 @@ function render(data) {
   renderInspiration(data);
   currentSampleSize = data.sample_size || draws.length;
   document.getElementById("status").textContent =
-    `取得 ${currentSampleSize} / 20 期（①近10期圖、⑤近20期圖形塊）｜更新時間：${data.updated_at || "--"}`;
+    `取得 ${currentSampleSize} / 20 期（①近20期逐期圖、⑤近20期熱度圖形塊）｜更新時間：${data.updated_at || "--"}`;
   showError(data.error || "");
 }
 
@@ -578,24 +579,6 @@ function renderInspiration(data) {
     }).join("");
   } else {
     grid.innerHTML = '<div class="empty">目前沒有可顯示的近 20 期熱度圖。</div>';
-  }
-  const boards20 = document.getElementById("boards20");
-  if (currentDraws20.length) {
-    boards20.innerHTML = currentDraws20.map(draw => {
-      const openSet = new Set(draw.numbers || []);
-      let cells = "";
-      for (let n = 1; n <= 80; n++) {
-        let cls = "ball";
-        if (openSet.has(n)) cls += " hit";
-        if (draw.super_number === n) cls += " super";
-        cells += `<div class="${cls}" title="${pad(n)}${draw.super_number === n ? "（超級獎號）" : ""}">${pad(n)}</div>`;
-      }
-      return `<article class="draw-card"><div class="draw-head"><span>第 ${draw.term} 期</span>` +
-        `<span class="draw-date">${draw.date || ""} ${draw.time || ""}</span></div>` +
-        `<div class="grid">${cells}</div></article>`;
-    }).join("");
-  } else {
-    boards20.innerHTML = '<div class="empty">目前沒有成功取得開獎資料。</div>';
   }
   renderGamePanel();
   maybeSettleRound();
